@@ -1,0 +1,27 @@
+name: Replace index.html from release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html
+        run: |
+          set -e
+          curl -L -o index.html https://github.com/gabrielleopaul0203-cpu/BMW-Site/releases/download/v19-index/index.html
+          ls -lh index.html
+          test -s index.html
+          sha256sum index.html
+          git config user.name "gabrielleopaul0203-cpu"
+          git config user.email "gabrielleopaul0203@gmail.com"
+          rm -f .github/workflows/replace-index.yml
+          git add -A
+          git status --short
+          git commit -m "Replace index.html with v19 (other car brands, fuel station mission, day/night mode)" || echo "nothing to commit"
+          git push
