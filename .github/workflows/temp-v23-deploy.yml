@@ -1,0 +1,27 @@
+name: Temp v23 deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download v23 index.html from temporary release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/v23
+          gh release download temp-v23-upload --pattern "index.html" --dir /tmp/v23 --clobber
+          ls -lh /tmp/v23/index.html
+          cp /tmp/v23/index.html ./index.html
+          ls -lh ./index.html
+      - name: Commit index.html v23
+        run: |
+          git config user.name "gabrielleopaul0203-cpu"
+          git config user.email "gabrielleopaul0203@gmail.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Publish BMW site v23" || echo "No changes to commit"
+          git push
