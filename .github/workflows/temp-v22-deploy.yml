@@ -1,0 +1,23 @@
+name: Temporary v22 deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy-v22:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download v22 index.html from temporary release
+        run: |
+          curl -L -o index.html "https://github.com/gabrielleopaul0203-cpu/BMW-Site/releases/download/temp-v22-upload/index.html"
+          ls -lh index.html
+          echo "a2e326d28fc830a82e13b5a04a3cc2ac9748494cc85dbe333ad8451c42eeded0  index.html" | sha256sum -c -
+      - name: Commit v22 index.html
+        run: |
+          git config user.name "gabrielleopaul0203-cpu"
+          git config user.email "gabrielleopaul0203@gmail.com"
+          git add index.html
+          git diff --cached --quiet && echo "No changes to commit" && exit 0 || true
+          git commit -m "Publish BMW site v22"
+          git push
