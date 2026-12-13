@@ -1367,15 +1367,18 @@ function loadM4GLB(onDone){
   setTimeout(function(){if(!m4GLB.group){m4GLB.failed=true;try{buildBMWGrid();}catch(e){}}finish();},25000);
 }
 /* ---------- PNEUS DÉTAILLÉS, TOUJOURS PRÉSENTS ----------
-   Les roues d'origine du GLB sont fines et à peine visibles (on les
-   voit à peine sur la route) : on les masque et on monte à la place
-   4 vrais pneus dessinés pour être bien visibles — gomme noire avec
-   bande de roulement à crampons, flancs marqués, jante à rayons,
-   disque de frein et étrier rouge. Chaque pneu est monté sur un
-   pivot de braquage + un groupe de rotation, exactement comme les
-   roues du GLB : il braque avec l'angle d'Ackermann de sa roue,
-   tourne à SA vitesse de rotation (patinage et blocage visibles)
-   et s'écrase avec sa suspension. */
+   Les roues d'origine du GLB sont masquées et remplacées par
+   4 pneus taille basse, fins et affleurants : largeur réduite
+   (215 mm devant, 235 mm derrière, à l'échelle), flanc fin
+   (jante grande, peu de gomme en hauteur) et face extérieure
+   qui ne dépasse pas de la carrosserie — pile à la taille de
+   la voiture et dans ses passages de roue. Gomme noire, jante
+   à rayons rentrée dans le pneu, disque de frein et étrier
+   rouge. Chaque pneu est monté sur un pivot de braquage + un
+   groupe de rotation, exactement comme les roues du GLB :
+   il braque avec l'angle d'Ackermann de sa roue, tourne à SA
+   vitesse de rotation (patinage et blocage visibles) et
+   s'écrase avec sa suspension. */
 var WHEEL_MATS=null;
 function wheelMats(){
   if(WHEEL_MATS)return WHEEL_MATS;
@@ -1400,38 +1403,41 @@ function makeDetailedWheel(r,width){
     var g=new THREE.CylinderGeometry(rad,rad,wid,seg);g.rotateZ(Math.PI/2);
     var ms=new THREE.Mesh(g,mat);spin.add(ms);return ms;
   }
-  /* le pneu : bande de roulement + flancs bien noirs et bien épais */
+  /* le pneu : bande de roulement fine, flanc bas (taille basse) —
+     la jante prend 68 % du rayon, il ne reste qu'un fin anneau
+     de gomme entre la jante et la route */
   cyl(r,width,30,M.rubber);
-  var ringGeo=new THREE.TorusGeometry(r*0.88,r*0.05,8,30);ringGeo.rotateY(Math.PI/2);
+  var ringGeo=new THREE.TorusGeometry(r*0.90,r*0.026,8,30);ringGeo.rotateY(Math.PI/2);
   [-1,1].forEach(function(sd){
-    var ring=new THREE.Mesh(ringGeo,M.sidewall);ring.position.x=sd*(width/2-0.004);spin.add(ring);
+    var ring=new THREE.Mesh(ringGeo,M.sidewall);ring.position.x=sd*(width/2-0.002);spin.add(ring);
   });
-  /* crampons de la bande de roulement, tout autour */
-  var treadGeo=new THREE.BoxGeometry(width*0.96,0.032,r*0.26);
-  for(var k=0;k<18;k++){
-    var a=k/18*Math.PI*2;
+  /* crampons fins de la bande de roulement, tout autour */
+  var treadGeo=new THREE.BoxGeometry(width*0.92,0.014,r*0.17);
+  for(var k=0;k<22;k++){
+    var a=k/22*Math.PI*2;
     var tb=new THREE.Mesh(treadGeo,M.tread);
-    tb.position.set(0,Math.cos(a)*(r-0.006),Math.sin(a)*(r-0.006));
+    tb.position.set(0,Math.cos(a)*(r-0.003),Math.sin(a)*(r-0.003));
     tb.rotation.x=a;
     spin.add(tb);
   }
-  /* jante : face sombre, 10 rayons argentés, moyeu central */
-  cyl(r*0.60,width+0.024,24,M.rimFace);
-  var spokeGeo=new THREE.BoxGeometry(0.04,r*1.04,r*0.16);
+  /* jante : face sombre rentrée DANS le pneu (elle ne dépasse
+     jamais de la gomme), 10 rayons argentés affleurants, moyeu */
+  cyl(r*0.68,width*0.78,24,M.rimFace);
+  var spokeGeo=new THREE.BoxGeometry(0.032,r*1.22,r*0.13);
   [-1,1].forEach(function(sd){
     for(var s2=0;s2<5;s2++){
       var sp=new THREE.Mesh(spokeGeo,M.spoke);
-      sp.position.x=sd*(width/2+0.016);
+      sp.position.x=sd*(width/2-0.010);
       sp.rotation.x=s2*Math.PI/5;
       spin.add(sp);
     }
   });
-  cyl(r*0.18,width+0.07,16,M.hub);
+  cyl(r*0.16,width*0.86,16,M.hub);
   /* disque de frein (dans le groupe qui tourne) + étrier rouge fixe
      (dans le pivot : il ne tourne pas avec la roue, comme en vrai) */
-  cyl(r*0.44,width*0.30,20,M.disc);
-  var cal=new THREE.Mesh(new THREE.BoxGeometry(width*0.52,r*0.32,r*0.20),M.caliper);
-  cal.position.set(0,r*0.08,-r*0.38);
+  cyl(r*0.46,width*0.22,20,M.disc);
+  var cal=new THREE.Mesh(new THREE.BoxGeometry(width*0.40,r*0.28,r*0.17),M.caliper);
+  cal.position.set(0,r*0.06,-r*0.36);
   steer.add(cal);
   return {steer:steer,spin:spin,r:r,baseY:r};
 }
@@ -1555,7 +1561,12 @@ function buildCar(){
      physique : AV droit, AV gauche, AR droit, AR gauche. */
   var P0=mod.phys;
   var glbScale=(m4GLB.group&&typeof sc!=='undefined')?sc:1;
-  var baseR=m4GLB.group?m4GLB.wheelR*glbScale:(isSUV?0.44:0.36);
+  /* rayon à la taille de la voiture : ~0,335 m pour une berline /
+     un coupé (diamètre ≈ 0,67 m, comme une M4 en 19-20"), ~0,38 m
+     pour un SUV — borné pour que le pneu reste dans son passage
+     de roue, ni trop gros ni trop petit par rapport à la caisse */
+  var rawR=m4GLB.group?m4GLB.wheelR*glbScale:(isSUV?0.38:0.335);
+  var baseR=clamp(rawR,isSUV?0.36:0.315,isSUV?0.40:0.355);
   var physPos=[
     {x:P0.track/2,z:P0.wb*(1-P0.distF)},
     {x:-P0.track/2,z:P0.wb*(1-P0.distF)},
@@ -1566,8 +1577,16 @@ function buildCar(){
   for(var wq=0;wq<4;wq++){
     var gp=(m4GLB.wheelObjs&&m4GLB.wheelObjs[wq]&&m4GLB.wheelObjs[wq].steer)?m4GLB.wheelObjs[wq]:null;
     var wpos=gp?{x:gp.steer.position.x*glbScale,z:gp.steer.position.z*glbScale}:physPos[wq];
-    var wr2=gp?gp.r*glbScale:baseR;
-    var wdt=(wq<2?0.30:0.33)*clamp(wr2/0.36,0.9,1.3);
+    var wr2=gp?clamp(gp.r*glbScale,isSUV?0.36:0.315,isSUV?0.40:0.355):baseR;
+    /* pneus fins : 0,215 m devant, 0,235 m derrière (×1,12 en SUV),
+       au lieu de 0,30 / 0,33 m avant — et jamais plus larges
+       au prorata du rayon */
+    var wdt=(wq<2?0.215:0.235)*(isSUV?1.12:1)*clamp(wr2/0.34,0.94,1.06);
+    /* affleurant : on rentre la roue pour que sa face extérieure
+       reste 25 mm à l'intérieur de la carrosserie, elle ne
+       dépasse plus de chaque côté comme avant */
+    var maxX=Math.max(0.55,mod.w/2-wdt/2-0.025);
+    if(Math.abs(wpos.x)>maxX)wpos.x=(wpos.x<0?-maxX:maxX);
     var dw=makeDetailedWheel(wr2,wdt);
     dw.steer.position.set(wpos.x,wr2,wpos.z);
     dw.baseY=wr2;
